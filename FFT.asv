@@ -1,0 +1,13 @@
+function Converted = FFT (to_Convert)
+    x = double(to_Convert(:)); 
+    N = length(x);             
+
+
+    n = 0:N-1;
+    k = n';
+    W = exp(-1j * 2 * pi / N);      
+    DFT_matrix = W .^ (k * n);      
+    
+    
+    Converted = DFT_matrix * x;
+end

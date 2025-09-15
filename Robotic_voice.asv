@@ -1,0 +1,50 @@
+function ROBO_VOICE = Robotic_voice(to_Convert, sampling_Rate, modulation_freq)
+    x = double(to_Convert(:));  
+    fs = sampling_Rate;
+    f_mod = modulation_freq;
+
+    % Normalize
+    x = Normalize(x);
+
+    % Pad signal
+    [x_padded, N] = PadToPowerOf2(x);
+    N_original = length(x);
+
+    % High-pass filter
+    X = FFT(x_padded);
+    f = (0:N-1) * fs / N;
+    HPF = double(f > 100);
+    X_hpf = X .* HPF.';
+
+    x_hpf = IFFT(X_hpf);
+    x_hpf = x_hpf(1:N_original);  % Remove padding
+
+    % Ring modulation
+    t = (0:N_original-1)' / fs;
+    modulator = cos(2 * pi * f_mod * t);
+    x_robot = x_hpf .* modulator;
+
+    % Band-pass filter
+    [x_robot_padded, N2] = PadToPowerOf2(x_robot);
+    f2 = (0:N2-1) * fs / N2;
+    X_robot = FFT(x_robot_padded);
+    BPF = double(f2 > 300 & f2 < 3000);
+    X_bpf = X_robot .* BPF.';
+
+    x_final = IFFT(X_bpf);
+    x_final = x_final(1:N_original);  % Remove padding
+    
+    plot(f, abs(fft(x))); title('🔵 Original Voice Spectrum'); xlim([0 4000]);
+    xlabel('Frequency (Hz)'); ylabel('Magnitude');
+
+    plot(f, abs(fft(x_robot))); title('🟣 After Ring Modulation'); xlim([0 4000]);
+    xlabel('Frequency (Hz)'); ylabel('Magnitude');
+
+    plot(f, abs(fft(x_final))); 
+    title('🟢 Final Output after Band-Pass'); 
+    xlim([0 4000]);
+    xlabel('Frequency (Hz)'); 
+    ylabel('Magnitude');
+
+    ROBO_VOICE = x_final;
+end
